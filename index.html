@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview Assistant</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI Interview Assistant</h1>
+            <p>Conduct intelligent interviews with AI-powered question generation and speech interaction</p>
+        </header>
+
+        <!-- Initial Setup Section -->
+        <div id="setup-section" class="section">
+            <h2>Interview Setup</h2>
+            <div class="form-group">
+                <label for="candidate-name">Candidate Name:</label>
+                <input type="text" id="candidate-name" placeholder="Enter candidate name">
+            </div>
+            
+            <div class="form-group">
+                <label for="resume-upload">Candidate Resume:</label>
+                <div class="resume-upload-container">
+                    <div class="file-upload-area" id="file-upload-area">
+                        <div class="upload-icon">📄</div>
+                        <p class="upload-text">Drop PDF or DOC file here, or click to browse</p>
+                        <input type="file" id="resume-file" accept=".pdf,.doc,.docx" style="display: none;">
+                        <button type="button" id="browse-files" class="btn btn-secondary">Browse Files</button>
+                    </div>
+                    <div class="upload-status" id="upload-status" style="display: none;">
+                        <div class="status-content">
+                            <span class="status-icon">⏳</span>
+                            <span class="status-text">Processing file...</span>
+                        </div>
+                    </div>
+                    <div class="resume-preview" id="resume-preview" style="display: none;">
+                        <div class="preview-header">
+                            <span class="file-name"></span>
+                            <button type="button" id="remove-file" class="btn-remove">×</button>
+                        </div>
+                        <div class="preview-content"></div>
+                    </div>
+                    <div class="manual-input-toggle">
+                        <button type="button" id="toggle-manual-input" class="btn btn-secondary">Add as Text Instead</button>
+                    </div>
+                    <div class="manual-input" id="manual-input" style="display: none;">
+                        <textarea id="candidate-resume" placeholder="Paste the candidate's resume here..." rows="8"></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="job-description">Job Description:</label>
+                <textarea id="job-description" placeholder="Enter the job description and requirements..." rows="6"></textarea>
+            </div>
+            
+            <button id="generate-questions" class="btn btn-primary">Generate Interview Questions</button>
+        </div>
+
+        <!-- Questions Preview Section (Hidden) -->
+        <div id="questions-section" class="section hidden">
+            <h2>Generated Questions</h2>
+            <div id="questions-list"></div>
+            <button id="start-interview" class="btn btn-success">Start Interview</button>
+            <button id="regenerate-questions" class="btn btn-secondary">Regenerate Questions</button>
+        </div>
+
+        <!-- Interview Section -->
+        <div id="interview-section" class="section hidden">
+            <h2>Live Interview</h2>
+            <div class="interview-layout">
+                <div class="interviewer-avatar">
+                    <div class="avatar-container">
+                        <svg class="interviewer-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Head -->
+                            <circle cx="100" cy="80" r="35" fill="#f4f4f4" stroke="#007AFF" stroke-width="2"/>
+                            
+                            <!-- Eyes -->
+                            <circle cx="90" cy="75" r="3" fill="#007AFF" class="eye-left"/>
+                            <circle cx="110" cy="75" r="3" fill="#007AFF" class="eye-right"/>
+                            
+                            <!-- Mouth -->
+                            <path d="M 90 85 Q 100 90 110 85" stroke="#007AFF" stroke-width="2" fill="none" class="mouth"/>
+                            
+                            <!-- Body -->
+                            <rect x="80" y="115" width="40" height="50" rx="20" fill="#f4f4f4" stroke="#007AFF" stroke-width="2"/>
+                            
+                            <!-- Arms -->
+                            <rect x="65" y="120" width="15" height="30" rx="7" fill="#f4f4f4" stroke="#007AFF" stroke-width="2" class="arm-left"/>
+                            <rect x="120" y="120" width="15" height="30" rx="7" fill="#f4f4f4" stroke="#007AFF" stroke-width="2" class="arm-right"/>
+                            
+                            <!-- Legs -->
+                            <rect x="85" y="165" width="12" height="25" rx="6" fill="#f4f4f4" stroke="#007AFF" stroke-width="2" class="leg-left"/>
+                            <rect x="103" y="165" width="12" height="25" rx="6" fill="#f4f4f4" stroke="#007AFF" stroke-width="2" class="leg-right"/>
+                            
+                            <!-- Speech bubble -->
+                            <g class="speech-bubble" opacity="0">
+                                <ellipse cx="150" cy="60" rx="40" ry="25" fill="white" stroke="#007AFF" stroke-width="2"/>
+                                <path d="M 130 70 L 120 85 L 140 70 Z" fill="white" stroke="#007AFF" stroke-width="2"/>
+                                <text x="150" y="65" text-anchor="middle" font-size="12" fill="#007AFF" class="speech-text">Speaking...</text>
+                            </g>
+                            
+                            <!-- Listening indicator -->
+                            <g class="listening-indicator" opacity="0">
+                                <circle cx="100" cy="40" r="8" fill="#34C759" opacity="0.7">
+                                    <animate attributeName="r" values="8;12;8" dur="1s" repeatCount="indefinite"/>
+                                    <animate attributeName="opacity" values="0.7;0.3;0.7" dur="1s" repeatCount="indefinite"/>
+                                </circle>
+                                <circle cx="100" cy="40" r="12" fill="none" stroke="#34C759" stroke-width="2" opacity="0.5">
+                                    <animate attributeName="r" values="12;16;12" dur="1.2s" repeatCount="indefinite"/>
+                                    <animate attributeName="opacity" values="0.5;0.1;0.5" dur="1.2s" repeatCount="indefinite"/>
+                                </circle>
+                            </g>
+                        </svg>
+                    </div>
+                    <div class="avatar-status">
+                        <span id="avatar-status-text">Ready to start</span>
+                    </div>
+                </div>
+                
+                <div class="interview-content">
+                    <div class="current-question">
+                        <h3>Current Question:</h3>
+                        <p id="current-question-text"></p>
+                    </div>
+                
+                    <div class="controls">
+                        <button id="ask-question" class="btn btn-primary">Ask Question</button>
+                        <button id="next-question" class="btn btn-success">Next Question</button>
+                        <button id="pause-interview" class="btn btn-warning">Pause</button>
+                        <button id="end-interview" class="btn btn-danger">End Interview</button>
+                    </div>
+                    
+                    <div class="status">
+                        <span id="interview-status">Ready to start</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="transcript-section">
+                <h3>Interview Transcript</h3>
+                <div id="transcript" class="transcript-container"></div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="section hidden">
+            <h2>Interview Complete</h2>
+            <div class="results-content">
+                <h3>Full Transcript</h3>
+                <div id="full-transcript" class="transcript-container"></div>
+                <button id="download-transcript" class="btn btn-primary">Download Transcript</button>
+                <button id="new-interview" class="btn btn-secondary">Start New Interview</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

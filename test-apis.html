@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test - AI Interview Assistant</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f7;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007AFF;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .test-button:hover {
+            background: #0056CC;
+        }
+        .test-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 API Test Suite - AI Interview Assistant</h1>
+    
+    <div class="test-section">
+        <h2>OpenRouter API Test</h2>
+        <p>Test the OpenRouter API connection and question generation.</p>
+        <button class="test-button" onclick="testOpenRouterAPI()">Test OpenRouter API</button>
+        <div id="openrouter-result" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Speech Recognition Test</h2>
+        <p>Test browser speech recognition capabilities.</p>
+        <button class="test-button" onclick="testSpeechRecognition()">Test Speech Recognition</button>
+        <div id="speech-result" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Text-to-Speech Test</h2>
+        <p>Test browser text-to-speech capabilities.</p>
+        <button class="test-button" onclick="testTextToSpeech()">Test Text-to-Speech</button>
+        <div id="tts-result" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Configuration Test</h2>
+        <p>Check if all configuration values are properly set.</p>
+        <button class="test-button" onclick="testConfiguration()">Test Configuration</button>
+        <div id="config-result" class="result" style="display: none;"></div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        async function testOpenRouterAPI() {
+            const resultDiv = document.getElementById('openrouter-result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testing OpenRouter API...';
+
+            try {
+                const response = await fetch(CONFIG.OPENROUTER_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${CONFIG.LLM_KEY}`,
+                        'Content-Type': 'application/json',
+                        'HTTP-Referer': window.location.origin,
+                        'X-Title': 'AI Interview Assistant'
+                    },
+                    body: JSON.stringify({
+                        model: CONFIG.MODEL_NAME,
+                        messages: [
+                            {
+                                role: 'user',
+                                content: 'Generate 2 simple interview questions for a software developer. Return as JSON array with question and type fields.'
+                            }
+                        ],
+                        max_tokens: 200,
+                        temperature: 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.choices && data.choices[0] && data.choices[0].message) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ OpenRouter API Test Successful!\n\nResponse: ${data.choices[0].message.content}`;
+                } else {
+                    throw new Error('Invalid response format');
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ OpenRouter API Test Failed!\n\nError: ${error.message}`;
+            }
+        }
+
+        function testSpeechRecognition() {
+            const resultDiv = document.getElementById('speech-result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testing Speech Recognition...';
+
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Speech Recognition not supported in this browser';
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                resultDiv.textContent = '🎤 Listening... Please speak now.';
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Speech Recognition Test Successful!\n\nYou said: "${transcript}"`;
+            };
+
+            recognition.onerror = (event) => {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Speech Recognition Test Failed!\n\nError: ${event.error}`;
+            };
+
+            recognition.start();
+        }
+
+        function testTextToSpeech() {
+            const resultDiv = document.getElementById('tts-result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testing Text-to-Speech...';
+
+            if (!('speechSynthesis' in window)) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Text-to-Speech not supported in this browser';
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance('Hello! This is a test of the text to speech system. If you can hear this, the test was successful.');
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+
+            utterance.onstart = () => {
+                resultDiv.textContent = '🔊 Speaking... Please listen for the audio.';
+            };
+
+            utterance.onend = () => {
+                resultDiv.className = 'result success';
+                resultDiv.textContent = '✅ Text-to-Speech Test Successful!\n\nYou should have heard: "Hello! This is a test of the text to speech system. If you can hear this, the test was successful."';
+            };
+
+            utterance.onerror = (event) => {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Text-to-Speech Test Failed!\n\nError: ${event.error}`;
+            };
+
+            speechSynthesis.speak(utterance);
+        }
+
+        function testConfiguration() {
+            const resultDiv = document.getElementById('config-result');
+            resultDiv.style.display = 'block';
+            
+            const config = {
+                'OpenRouter API Key': CONFIG.LLM_KEY ? '✅ Set' : '❌ Missing',
+                'OpenRouter API URL': CONFIG.OPENROUTER_API_URL ? '✅ Set' : '❌ Missing',
+                'Model Name': CONFIG.MODEL_NAME ? '✅ Set' : '❌ Missing',
+                'Speech Key': CONFIG.SPEECH_KEY ? '✅ Set' : '❌ Missing',
+                'Speech Region': CONFIG.SPEECH_REGION ? '✅ Set' : '❌ Missing',
+                'Max Questions': CONFIG.MAX_QUESTIONS,
+                'Max Follow-ups': CONFIG.MAX_FOLLOW_UPS,
+                'Silence Timeout': CONFIG.SILENCE_TIMEOUT + 'ms',
+                'Max File Size': Math.round(CONFIG.MAX_FILE_SIZE / 1024 / 1024) + 'MB'
+            };
+
+            let result = 'Configuration Status:\n\n';
+            for (const [key, value] of Object.entries(config)) {
+                result += `${key}: ${value}\n`;
+            }
+
+            const hasErrors = Object.values(config).some(v => v.toString().includes('❌'));
+            resultDiv.className = hasErrors ? 'result error' : 'result success';
+            resultDiv.textContent = result;
+        }
+    </script>
+</body>
+</html>
